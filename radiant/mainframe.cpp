@@ -90,6 +90,7 @@
 #include "gtkmisc.h"
 #include "help.h"
 #include "map.h"
+#include "multiradiant.h"
 #include "mru.h"
 #include "patchmanip.h"
 #include "plugin.h"
@@ -1230,6 +1231,7 @@ void create_main_menu( QMenuBar *menubar, MainFrame::EViewStyle style ){
 	create_bsp_menu( menubar );
 	create_grid_menu( menubar );
 	create_misc_menu( menubar );
+	MultiRadiant_constructMenu( menubar );
 	create_entity_menu( menubar );
 	create_brush_menu( menubar );
 	if ( !string_equal( g_pGameDescription->getKeyValue( "no_patch" ), "1" ) )
@@ -2066,6 +2068,8 @@ void FocusAllViews(){
 #include "stringio.h"
 
 void MainFrame_Construct(){
+	MultiRadiant_construct();
+
 	GlobalCommands_insert( "OpenManual", makeCallbackF( OpenHelpURL ), QKeySequence( "F1" ) );
 
 	GlobalCommands_insert( "RefreshReferences", makeCallbackF( RefreshReferences ) );

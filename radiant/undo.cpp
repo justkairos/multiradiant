@@ -20,6 +20,7 @@
  */
 
 #include "undo.h"
+#include "multiradiant.h"
 
 #include "debugging/debugging.h"
 
@@ -210,6 +211,8 @@ class RadiantUndoSystem final : public UndoSystem
 		void save( Undoable* undoable ) override {
 			ASSERT_NOTNULL( undoable );
 
+			MultiRadiant_undoableSaved( undoable );
+
 			if ( m_stack != 0 ) {
 				m_stack->save( undoable );
 				m_stack = 0;
@@ -293,13 +296,20 @@ public:
 		}
 		startUndo();
 		trackersBegin();
+		MultiRadiant_operationStarted();
 	}
 	void finish( const char* command ) override {
 		if ( finishUndo( command ) ) {
 			globalOutputStream() << command << '\n';
 		}
+		MultiRadiant_operationFinished( command );
 	}
 	void undo() override {
+		if ( MultiRadiant_active() ) {
+			// in a co-op session undo is per mapper and network-aware
+			MultiRadiant_undo();
+			return;
+		}
 		if ( m_undo_stack.empty() ) {
 			globalOutputStream() << "Undo: no undo available\n";
 		}
@@ -316,6 +326,10 @@ public:
 		}
 	}
 	void redo() override {
+		if ( MultiRadiant_active() ) {
+			MultiRadiant_redo();
+			return;
+		}
 		if ( m_redo_stack.empty() ) {
 			globalOutputStream() << "Redo: no redo available\n";
 		}

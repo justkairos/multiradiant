@@ -20,6 +20,7 @@
  */
 
 #include "map.h"
+#include "multiradiant.h"
 
 #include "debugging/debugging.h"
 
@@ -1237,7 +1238,9 @@ void Map_Rename( const char* filename ){
 	if ( !string_equal( g_map.m_name.c_str(), filename ) ) {
 		ScopeDisableScreenUpdates disableScreenUpdates( "Processing...", "Saving Map" );
 
+		MultiRadiant_mapRenameBegin();
 		Map_RenameAbsolute( filename );
+		MultiRadiant_mapRenameEnd();
 
 		SceneChangeNotify();
 	}

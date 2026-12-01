@@ -79,6 +79,7 @@
 #include "console.h"
 #include "texwindow.h"
 #include "map.h"
+#include "multiradiant.h"
 #include "mainframe.h"
 #include "commands.h"
 #include "preferences.h"
@@ -469,7 +470,11 @@ int main( int argc, char* argv[] ){
 
 	remove_local_pid();
 
+	MultiRadiant_startup();
+
 	QApplication::exec();
+
+	MultiRadiant_destroy();
 
 	Map_Free();
 

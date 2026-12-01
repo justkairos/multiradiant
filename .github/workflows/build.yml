@@ -1,6 +1,10 @@
 name: build
 
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches: [multiradiant]
+    paths-ignore: ['**.md', 'docs/**']
 
 jobs:
   windows-msys:
