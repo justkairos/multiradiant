@@ -1,6 +1,8 @@
 multiradiant (NetRadiant-custom + co-op mapping)
 ================================================
 
+**Download (Windows):** [multiradiant-win64.zip](https://github.com/justkairos/multiradiant/raw/downloads/multiradiant-win64.zip). Unzip anywhere and run `START MULTIRADIANT.bat`.
+
 This fork adds **multiradiant**: several mappers editing the same map at the same time, each in their own Radiant, connected directly to each other. See [MULTIRADIANT.md](MULTIRADIANT.md) for how to use it and how it works. Everything below is the upstream NetRadiant-custom readme.
 
 NetRadiant-custom
