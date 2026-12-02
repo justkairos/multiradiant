@@ -23,6 +23,10 @@
 
 void environment_init( int argc, char* argv[] );
 const char* environment_get_home_path();
+/// the per-user settings location shared by ordinary Radiant installs (may not exist)
+const char* environment_get_user_home_path();
+/// settings live inside the install folder
+bool environment_is_portable();
 const char* environment_get_app_path();
 const char* environment_get_app_filepath();
 

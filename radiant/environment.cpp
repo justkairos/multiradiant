@@ -21,6 +21,9 @@
 
 #include "environment.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 #include "stream/textstream.h"
 #include "string/string.h"
 #include "stream/stringstream.h"
@@ -184,13 +187,41 @@ const char* environment_get_app_filepath(){
 	return app_filepath.c_str();
 }
 
+CopiedString user_home_path;
+bool g_portable = false;
+
+const char* environment_get_user_home_path(){
+	return user_home_path.c_str();
+}
+
+bool environment_is_portable(){
+	return g_portable;
+}
+
+/// multiradiant: every install is self-contained. Settings live in "settings/" next to the executable
+/// and the per-user location other Radiant installs share is left alone.
+/// Falls back to the per-user location only when the install folder is not writable.
 bool portable_app_setup(){
-	const auto confdir = StringStream( app_path, "settings/" );
-	if ( file_exists( confdir ) ) {
-		home_path = confdir;
+	const char* override = getenv( "MULTIRADIANT_SETTINGS" ); // tests: several instances of one install, each with its own settings
+	if ( override != 0 && !string_empty( override ) ) {
+		home_path = StringStream( DirectoryCleaned( override ) );
+		Q_mkdir( home_path.c_str() );
 		return true;
 	}
-	return false;
+	const auto confdir = StringStream( app_path, "settings/" );
+	if ( !file_exists( confdir ) ) {
+		Q_mkdir( confdir );
+	}
+	const auto probe = StringStream( confdir, ".write_test" );
+	FILE* file = fopen( probe, "w" );
+	if ( file == 0 ) {
+		return false;
+	}
+	fclose( file );
+	remove( probe );
+	home_path = confdir;
+	g_portable = true;
+	return true;
 }
 
 
@@ -259,8 +290,9 @@ void environment_init( int argc, char* argv[] ){
 		app_path = PathFilenameless( real );
 	}
 
+	user_home_path = StringStream( DirectoryCleaned( g_get_home_dir() ), ".netradiant/" );
 	if ( !portable_app_setup() ) {
-		home_path = StringStream( DirectoryCleaned( g_get_home_dir() ), ".netradiant/" );
+		home_path = user_home_path;
 		Q_mkdir( home_path.c_str() );
 	}
 	gamedetect();
@@ -283,21 +315,20 @@ void environment_init( int argc, char* argv[] ){
 		app_path = PathFilenameless( app_filepath.c_str() );
 	}
 
-	if ( !portable_app_setup() ) {
+	{
 		char *appdata = getenv( "APPDATA" );
-		StringOutputStream home( 256 );
-		if ( !appdata || string_empty( appdata ) ) {
+		if ( appdata != 0 && !string_empty( appdata ) ) {
+			user_home_path = StringStream( PathCleaned( appdata ), "/NetRadiantSettings/" );
+		}
+	}
+	if ( !portable_app_setup() ) {
+		if ( user_home_path.empty() ) {
 			ERROR_MESSAGE( "Application Data folder not available.\n"
 			               "Radiant will use C:\\ for user preferences.\n" );
-			home << "C:";
+			user_home_path = "C:/NetRadiantSettings/";
 		}
-		else
-		{
-			home << PathCleaned( appdata );
-		}
-		home << "/NetRadiantSettings/";
-		Q_mkdir( home );
-		home_path = home;
+		Q_mkdir( user_home_path.c_str() );
+		home_path = user_home_path;
 	}
 	gamedetect();
 	cmdMap();

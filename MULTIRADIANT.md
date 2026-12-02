@@ -9,6 +9,22 @@ Everything multiradiant-specific lives in `radiant/multiradiant.cpp` plus a
 handful of small hooks (see "For developers" below). Outside a session Radiant
 behaves exactly as before.
 
+## Self-contained installs
+
+Every multiradiant install is portable. It keeps all of its settings in a
+`settings` folder next to `radiant.exe` and never writes to the per-user
+settings folder that ordinary Radiant installs share
+(`%APPDATA%\NetRadiantSettings` on Windows, `~/.netradiant` on Linux). Delete
+the install folder and nothing is left behind.
+
+On the first start of an install, if an ordinary Radiant of the same settings
+version has settings in that shared folder, you are asked once whether to copy
+them in ("Import settings") or start clean ("Start fresh"). The originals are
+only read. To be asked again, delete the `settings` folder.
+
+Only if the install folder is not writable (a read-only location or an
+AppImage) does it fall back to the shared per-user folder.
+
 ## Using it
 
 Everything is in the **MultiRadiant** menu. All entries are normal Radiant
@@ -81,7 +97,7 @@ empty when a session starts and is cleared when it ends.
 Each mapper's Radiant writes into its own session folder:
 
 - next to the map, in `<mapname>_multiradiant/`, if the map has a name, or
-- in Radiant's settings folder under `multiradiant/<host's map name>/` if it
+- in the install's `settings` folder under `<version>/multiradiant/<host's map name>/` if it
   is still `unnamed.map` (the usual case for someone who joined).
 
 **Session info...** shows the exact path. In there:
@@ -172,9 +188,13 @@ Hooks outside that file:
 - `radiant/mainframe.cpp`, `radiant/main.cpp`: menu, setup, teardown.
 - `Makefile`: `radiant/multiradiant.o`, Qt5Network.
 
+- `radiant/environment.cpp`, `radiant/main.cpp`: settings always live in
+  `settings/` inside the install; first-start import prompt.
+
 Environment variables for testing: `MULTIRADIANT_SCRIPT=<file>` runs a
 command script at startup, `MULTIRADIANT_LAG_MS=<n>` delays everything the
-instance sends.
+instance sends, `MULTIRADIANT_SETTINGS=<dir>` puts the settings somewhere else
+so several instances of one install can run with separate profiles.
 
 Protocol: length-prefixed frames over TCP, `QDataStream` payloads,
 zlib-compressed above 512 bytes. Message types are the `MsgType` enum. The

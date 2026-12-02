@@ -62,7 +62,7 @@ def launch(scripts, logs, timeout, stagger=0.0):
     for home, script in scripts.items():
         base = os.path.join(HOMES, home)
         subprocess.run("rm -f %s/.netradiant/*/*.pid %s/.netradiant/*/*/*.pid" % (base, base), shell=True)
-        env = dict(os.environ, HOME=base, MULTIRADIANT_SCRIPT=script)
+        env = dict(os.environ, HOME=base, MULTIRADIANT_SCRIPT=script, MULTIRADIANT_SETTINGS=base + "/.netradiant/")
         procs.append(subprocess.Popen(["timeout", str(timeout), RADIANT], env=env, stdout=open(logs[home], "w"), stderr=subprocess.STDOUT))
         time.sleep(stagger)
     return "exit codes: " + " ".join(str(p.wait()) for p in procs)

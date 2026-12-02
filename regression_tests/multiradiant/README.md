@@ -22,7 +22,8 @@ Requirements:
 - three Radiant home directories `h1`, `h2`, `h3` under `$MR_HOMES`
   (default `/home/claude`) that have already been through the first-run
   dialogs (game = Quake 3, an engine path). Start Radiant once with
-  `HOME=$MR_HOMES/h1`, click through, quit, then copy `h1` to `h2` and `h3`.
+  `MULTIRADIANT_SETTINGS=$MR_HOMES/h1/.netradiant/`, click through, quit, then
+  copy `h1` to `h2` and `h3`. (The harness sets that variable per instance.)
 - `MR_BIGMAP`: any larger .map for the reconnect test (default: the
   `grabtex.map` Radiant offers to install into `baseq3/maps`)
 - `MR_WORK`: scratch directory (default `/tmp/mr`)

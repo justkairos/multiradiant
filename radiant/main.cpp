@@ -80,6 +80,12 @@
 #include "texwindow.h"
 #include "map.h"
 #include "multiradiant.h"
+
+#include <QMessageBox>
+#include <QPushButton>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include "mainframe.h"
 #include "commands.h"
 #include "preferences.h"
@@ -254,6 +260,52 @@ void paths_init(){
 	g_strGameToolsPath = g_strAppPath;
 }
 
+/// multiradiant keeps its settings inside its own folder. On the first start of an install,
+/// offer to copy in the settings of an ordinary Radiant of the same version. The originals are only read.
+static void copy_settings_dir( const QString& from, const QString& to ){
+	QDir().mkpath( to );
+	const QDir dir( from );
+	for ( const QFileInfo& info : dir.entryInfoList( QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot ) )
+	{
+		if ( info.isDir() ) {
+			if ( info.fileName() != "multiradiant" ) { // other installs' session autosaves stay where they are
+				copy_settings_dir( info.absoluteFilePath(), to + info.fileName() + "/" );
+			}
+		}
+		else if ( info.suffix() != "pid" ) {
+			QFile::copy( info.absoluteFilePath(), to + info.fileName() );
+		}
+	}
+}
+
+void portable_import_settings(){
+	if ( !environment_is_portable() || !qEnvironmentVariableIsEmpty( "MULTIRADIANT_SCRIPT" ) ) {
+		return;
+	}
+	const QString to = g_strSettingsPath.c_str();
+	const QString from = QString( environment_get_user_home_path() ) + "1." RADIANT_MAJOR_VERSION "." RADIANT_MINOR_VERSION "/";
+	const QString declined = to + "import_declined";
+	if ( QFile::exists( to + "global.pref" ) || QFile::exists( declined ) || !QFile::exists( from + "global.pref" ) ) {
+		return;
+	}
+	QMessageBox box( QMessageBox::Question, "MultiRadiant: first start of this install",
+	                 QString( "This Radiant is self-contained: it keeps its settings in its own folder\n%1\n\n"
+	                          "Settings of another Radiant install were found in\n%2\n\n"
+	                          "Copy them into this install? The originals are not changed either way." )
+	                 .arg( QDir::toNativeSeparators( to ), QDir::toNativeSeparators( from ) ) );
+	QPushButton* import = box.addButton( "Import settings", QMessageBox::AcceptRole );
+	box.addButton( "Start fresh", QMessageBox::RejectRole );
+	box.exec();
+	if ( box.clickedButton() == import ) {
+		copy_settings_dir( from, to );
+	}
+	else
+	{
+		QFile file( declined );
+		file.open( QIODevice::WriteOnly );
+	}
+}
+
 bool check_version_file( const char* filename, const char* version ){
 	TextFileInputStream file( filename );
 	if ( !file.failed() ) {
@@ -424,6 +476,8 @@ int main( int argc, char* argv[] ){
 	environment_init( argc, argv );
 
 	paths_init();
+
+	portable_import_settings();
 
 	if ( !check_version() ) {
 		return EXIT_FAILURE;
