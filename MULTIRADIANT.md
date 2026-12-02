@@ -17,10 +17,16 @@ settings folder that ordinary Radiant installs share
 (`%APPDATA%\NetRadiantSettings` on Windows, `~/.netradiant` on Linux). Delete
 the install folder and nothing is left behind.
 
-On the first start of an install, if an ordinary Radiant of the same settings
-version has settings in that shared folder, you are asked once whether to copy
-them in ("Import settings") or start clean ("Start fresh"). The originals are
-only read. To be asked again, delete the `settings` folder.
+On the first start of an install you are asked once whether to copy in the
+settings of another Radiant. You can take the ones found in that shared
+per-user folder ("Import those", only offered when it has any), pick the
+folder of any other Radiant install, portable ones included ("Choose a Radiant
+folder..."), or start clean ("Start fresh"). The source is only read. Settings
+from a different Radiant version or fork may only partly apply.
+
+To get that question again later, tick **MultiRadiant > Ask to import
+settings from another Radiant on next start** and restart. Importing then
+replaces this install's current settings.
 
 Only if the install folder is not writable (a read-only location or an
 AppImage) does it fall back to the shared per-user folder.

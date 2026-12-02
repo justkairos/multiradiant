@@ -86,6 +86,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileDialog>
 #include "mainframe.h"
 #include "commands.h"
 #include "preferences.h"
@@ -260,8 +261,10 @@ void paths_init(){
 	g_strGameToolsPath = g_strAppPath;
 }
 
-/// multiradiant keeps its settings inside its own folder. On the first start of an install,
-/// offer to copy in the settings of an ordinary Radiant of the same version. The originals are only read.
+/// multiradiant keeps its settings inside its own folder. On the first start of an install, and whenever
+/// "Ask to import settings on next start" was ticked in the MultiRadiant menu, offer to copy in the settings
+/// of another Radiant: the per-user folder ordinary installs share, or any install folder the user picks.
+/// The source is only read.
 static void copy_settings_dir( const QString& from, const QString& to ){
 	QDir().mkpath( to );
 	const QDir dir( from );
@@ -272,10 +275,33 @@ static void copy_settings_dir( const QString& from, const QString& to ){
 				copy_settings_dir( info.absoluteFilePath(), to + info.fileName() + "/" );
 			}
 		}
-		else if ( info.suffix() != "pid" ) {
+		else if ( info.suffix() != "pid" && info.fileName() != "import_ask" && info.fileName() != "import_declined" ) {
+			QFile::remove( to + info.fileName() );
 			QFile::copy( info.absoluteFilePath(), to + info.fileName() );
 		}
 	}
+}
+
+/// finds the folder holding global.pref, given a settings folder or a Radiant install folder. Empty if none.
+static QString find_settings_dir( const QString& picked ){
+	const QString version = "1." RADIANT_MAJOR_VERSION "." RADIANT_MINOR_VERSION;
+	QStringList candidates;
+	for ( const QString& base : { picked, picked + "/settings" } )
+	{
+		candidates << base << base + "/" + version;
+		// any other settings version, newest first
+		for ( const QFileInfo& info : QDir( base ).entryInfoList( QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed ) )
+		{
+			candidates << info.absoluteFilePath();
+		}
+	}
+	for ( const QString& candidate : candidates )
+	{
+		if ( QFile::exists( candidate + "/global.pref" ) ) {
+			return QDir( candidate ).absolutePath() + "/";
+		}
+	}
+	return QString();
 }
 
 void portable_import_settings(){
@@ -283,26 +309,61 @@ void portable_import_settings(){
 		return;
 	}
 	const QString to = g_strSettingsPath.c_str();
-	const QString from = QString( environment_get_user_home_path() ) + "1." RADIANT_MAJOR_VERSION "." RADIANT_MINOR_VERSION "/";
 	const QString declined = to + "import_declined";
-	if ( QFile::exists( to + "global.pref" ) || QFile::exists( declined ) || !QFile::exists( from + "global.pref" ) ) {
+	const QString ask = to + "import_ask";
+	const bool requested = QFile::exists( ask );
+	const bool hasSettings = QFile::exists( to + "global.pref" );
+	if ( !requested && ( hasSettings || QFile::exists( declined ) ) ) {
 		return;
 	}
-	QMessageBox box( QMessageBox::Question, "MultiRadiant: first start of this install",
-	                 QString( "This Radiant is self-contained: it keeps its settings in its own folder\n%1\n\n"
-	                          "Settings of another Radiant install were found in\n%2\n\n"
-	                          "Copy them into this install? The originals are not changed either way." )
-	                 .arg( QDir::toNativeSeparators( to ), QDir::toNativeSeparators( from ) ) );
-	QPushButton* import = box.addButton( "Import settings", QMessageBox::AcceptRole );
-	box.addButton( "Start fresh", QMessageBox::RejectRole );
-	box.exec();
-	if ( box.clickedButton() == import ) {
-		copy_settings_dir( from, to );
-	}
-	else
+	QFile::remove( ask );
+
+	const QString shared = find_settings_dir( QString( environment_get_user_home_path() ) );
+	for (;; )
 	{
-		QFile file( declined );
-		file.open( QIODevice::WriteOnly );
+		QString text = QString( "This Radiant is self-contained: it keeps its settings in its own folder\n%1\n\n" ).arg( QDir::toNativeSeparators( to ) );
+		if ( !shared.isEmpty() ) {
+			text += QString( "Settings of another Radiant install were found in\n%1\n\n" ).arg( QDir::toNativeSeparators( shared ) );
+		}
+		text += "Copy in the settings of another Radiant? The other install is not changed.\n"
+		        "Settings from a different Radiant version or fork may only partly apply.";
+		if ( hasSettings ) {
+			text += "\n\nImporting replaces this install's current settings.";
+		}
+		QMessageBox box( QMessageBox::Question, "MultiRadiant: import settings", text );
+		QPushButton* importShared = shared.isEmpty() ? nullptr : box.addButton( "Import those", QMessageBox::AcceptRole );
+		QPushButton* choose = box.addButton( "Choose a Radiant folder...", QMessageBox::ActionRole );
+		box.addButton( hasSettings ? "Keep current settings" : "Start fresh", QMessageBox::RejectRole );
+		box.exec();
+		QString from;
+		if ( importShared != nullptr && box.clickedButton() == importShared ) {
+			from = shared;
+		}
+		else if ( box.clickedButton() == choose ) {
+			const QString picked = QFileDialog::getExistingDirectory( nullptr, "Folder of the other Radiant (the one containing radiant.exe), or its settings folder" );
+			if ( picked.isEmpty() ) {
+				continue;
+			}
+			from = find_settings_dir( picked );
+			if ( from.isEmpty() ) {
+				QMessageBox::warning( nullptr, "MultiRadiant: import settings",
+				                      QString( "No Radiant settings (global.pref) were found in\n%1\nor in its settings folder." ).arg( QDir::toNativeSeparators( picked ) ) );
+				continue;
+			}
+			if ( QDir( from ) == QDir( to ) ) {
+				QMessageBox::warning( nullptr, "MultiRadiant: import settings", "That is this install's own settings folder." );
+				continue;
+			}
+		}
+		if ( !from.isEmpty() ) {
+			copy_settings_dir( from, to );
+		}
+		else
+		{
+			QFile file( declined );
+			file.open( QIODevice::WriteOnly );
+		}
+		return;
 	}
 }
 

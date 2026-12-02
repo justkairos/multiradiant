@@ -59,6 +59,7 @@
 #include "preferencesystem.h"
 #include "referencecache.h"
 #include "qe3.h"
+#include "environment.h"
 #include "entity.h"
 #include "gtkutil/menu.h"
 #include "gtkmisc.h"
@@ -3834,6 +3835,25 @@ void MultiRadiant_constructMenu( QMenuBar* menubar ){
 	menu->addSeparator();
 	create_menu_item_with_mnemonic( menu, "Verify map + save agreed checkpoint now (host)", "MultiRadiantVerify" );
 	create_menu_item_with_mnemonic( menu, "Restore last agreed checkpoint (host)", "MultiRadiantRestore" );
+	menu->addSeparator();
+	{
+		// ticking this makes the next start offer the settings import again (see portable_import_settings() in main.cpp)
+		QAction* action = menu->addAction( "Ask to import settings from another Radiant on next start" );
+		action->setCheckable( true );
+		const QString marker = QString( SettingsPath_get() ) + "import_ask";
+		action->setChecked( QFile::exists( marker ) );
+		action->setEnabled( environment_is_portable() );
+		QObject::connect( action, &QAction::toggled, action, [marker]( bool on ){
+			if ( on ) {
+				QFile file( marker );
+				file.open( QIODevice::WriteOnly );
+			}
+			else
+			{
+				QFile::remove( marker );
+			}
+		} );
+	}
 }
 
 void MultiRadiant_mapRenameBegin(){
