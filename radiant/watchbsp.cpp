@@ -34,6 +34,7 @@
 // monitoring window for running BSP processes (and possibly various other stuff)
 
 #include "watchbsp.h"
+#include "sendbuilds.h"
 
 #include <QTimer>
 
@@ -590,11 +591,14 @@ void CWatchBSP::DoEBeginStep(){
 	Reset();
 
 	if( m_iCurrentStep == m_commands.size() ){ // finita
+		SendBuilds_buildFinished();
 		if( g_WatchBSP_RunQuake )
 			runEngine( runEngineCmd( m_sBSPName.c_str() ).c_str() );
 		return;
 	} // monitoring off or unmonitored command
 	else if( !g_WatchBSP_Enabled || strstr( m_commands[ m_iCurrentStep ].c_str(), RADIANT_MONITOR_ADDRESS ) == nullptr ){
+		if( const char* done = SendBuilds_batchDoneCommand() ) // lets "Send builds to..." know the script got to its end
+			m_commands.emplace_back( done );
 		if( g_WatchBSP_RunQuake ){
 #ifdef WIN32 // vanilla quake3.exe, ioquake3.x86_64.exe are sensitive to CWD, set it
 			m_commands.emplace_back( StringStream( "cd /D ", Quoted( EnginePath_get() ) ) );

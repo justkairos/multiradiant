@@ -33,6 +33,7 @@
 //
 
 #include "qe3.h"
+#include "sendbuilds.h"
 
 #include "debugging/debugging.h"
 
@@ -250,6 +251,8 @@ void RunBSP( size_t buildIdx ){
 	}
 
 	Pointfile_Delete();
+
+	SendBuilds_buildStarted( Map_Name( g_map ) );
 
 	std::vector<CopiedString> commands = build_construct_commands( buildIdx );
 	const auto bspname = StringStream<64>( PathFilename( Map_Name( g_map ) ) ); // grab the file name for engine running

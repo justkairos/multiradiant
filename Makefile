@@ -921,6 +921,7 @@ $(INSTALLDIR)/radiant.$(EXE): \
 	radiant/main.o \
 	radiant/map.o \
 	radiant/multiradiant.o \
+	radiant/sendbuilds.o \
 	radiant/modelwindow.o \
 	radiant/mru.o \
 	radiant/nullmodel.o \

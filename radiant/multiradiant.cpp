@@ -60,6 +60,7 @@
 #include "referencecache.h"
 #include "qe3.h"
 #include "environment.h"
+#include "sendbuilds.h"
 #include "entity.h"
 #include "gtkutil/menu.h"
 #include "gtkmisc.h"
@@ -3708,6 +3709,12 @@ public:
 			else if ( cmd == "restore" ) {
 				g_session->restoreAgreed();
 			}
+			else if ( cmd == "sendbuilds" ) {
+				SendBuilds_configure( a.value( 1 ).toUtf8().constData(), a.value( 2 ).toUtf8().constData(), a.value( 3 ).toUtf8().constData(), a.value( 4 ).toUtf8().constData() );
+			}
+			else if ( cmd == "build" ) {
+				RunBSP( a.value( 1 ).toUInt() );
+			}
 			else if ( cmd == "saveas" ) {
 				Map_Rename( a.value( 1 ).toUtf8().constData() );
 				Map_Save();
@@ -3775,6 +3782,7 @@ void MultiRadiant_redo(){
 
 void MultiRadiant_construct(){
 	g_session = new Session;
+	SendBuilds_construct();
 
 	GlobalPreferenceSystem().registerPreference( "MultiRadiantName", CopiedStringImportStringCaller( g_mrName ), CopiedStringExportStringCaller( g_mrName ) );
 	GlobalPreferenceSystem().registerPreference( "MultiRadiantAddress", CopiedStringImportStringCaller( g_mrLastAddress ), CopiedStringExportStringCaller( g_mrLastAddress ) );
@@ -3835,6 +3843,8 @@ void MultiRadiant_constructMenu( QMenuBar* menubar ){
 	menu->addSeparator();
 	create_menu_item_with_mnemonic( menu, "Verify map + save agreed checkpoint now (host)", "MultiRadiantVerify" );
 	create_menu_item_with_mnemonic( menu, "Restore last agreed checkpoint (host)", "MultiRadiantRestore" );
+	menu->addSeparator();
+	create_menu_item_with_mnemonic( menu, "Send builds to...", "SendBuildsTo" );
 	menu->addSeparator();
 	{
 		// ticking this makes the next start offer the settings import again (see portable_import_settings() in main.cpp)

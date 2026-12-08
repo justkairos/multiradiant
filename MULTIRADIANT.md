@@ -137,6 +137,35 @@ runs a thorough version of this check immediately. **Restore last agreed
 checkpoint (host)** throws away everything since the last agreed state, for
 everybody, after autosaving the current map.
 
+### Send builds to a server
+
+**MultiRadiant > Send builds to...** uploads what a build produces to an FTP
+server, for example the game server you test on. Enter the server address
+(`host` or `host:port`), a directory, user name and password, tick the box at
+the top, and use **Test connection** to check it.
+
+From then on, every time a build started from this Radiant's Build menu
+finishes, the files it wrote are uploaded: the map's `.bsp`, and any `.pk3`
+written next to the map, in the game folder or in the engine folder (where
+`q3map2 -pk3` puts `<map>_autopacked.pk3`). `.pk3` files go into the directory
+you entered and `.bsp` files into its `maps/` subfolder, which is the layout a
+game folder has; untick that option to put everything in one directory.
+Missing directories are created. Each file is uploaded under a temporary
+name and renamed when complete, so the server never sees half a file. The
+status bar and console say what was sent or why it failed.
+
+It works with or without a co-op session and is a setting of this install
+only: whoever compiles is the one whose Radiant uploads. A build with several
+steps (bsp, vis, light) uploads once, after the last step. With build
+monitoring on, a build that fails, leaks or times out sends nothing. With it
+off, Radiant can't see failures, so whatever `.bsp` the build left behind is
+sent.
+
+FTP is not encrypted: the password and the files travel in the clear. The
+password is kept only until you close Radiant unless you tick "Remember the
+password", which stores it unencrypted in this install's `settings` folder.
+FTPS and SFTP are not supported.
+
 ### If the connection drops
 
 Everybody keeps their copy of the map and can keep working alone. To
@@ -196,6 +225,8 @@ Hooks outside that file:
 - `radiant/mainframe.cpp`, `radiant/main.cpp`: menu, setup, teardown.
 - `Makefile`: `radiant/multiradiant.o`, Qt5Network.
 
+- `radiant/sendbuilds.cpp`: "Send builds to...", with hooks in `radiant/qe3.cpp`
+  (build start) and `radiant/watchbsp.cpp` (build end).
 - `radiant/environment.cpp`, `radiant/main.cpp`: settings always live in
   `settings/` inside the install; first-start import prompt.
 
