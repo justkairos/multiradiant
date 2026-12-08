@@ -4,7 +4,7 @@ Co-op mapping for NetRadiant-Custom: several mappers edit the same map at the
 same time, each in their own Radiant, and see each other's work in the 2D and
 3D views as it happens.
 
-**Download (Windows):** [multiradiant-win64.zip](https://github.com/justkairos/multiradiant/raw/downloads/multiradiant-win64.zip). Unzip anywhere and run `START MULTIRADIANT.bat`.
+**Download (Windows):** [multiradiant-win64.zip](https://github.com/justkairos/multiradiant/releases/latest/download/multiradiant-win64.zip). Unzip anywhere and run `START MULTIRADIANT.bat`.
 
 This is a fork of [Garux/netradiant-custom](https://github.com/Garux/netradiant-custom).
 Everything multiradiant-specific lives in `radiant/multiradiant.cpp` plus a
